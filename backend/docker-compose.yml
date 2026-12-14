@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: sheild-ai-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-sheild_ai}
+      POSTGRES_USER: ${DB_USERNAME:-sheild_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change_me_in_local_env}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - sheild_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-sheild_user} -d ${DB_NAME:-sheild_ai}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  sheild_postgres_data:
+

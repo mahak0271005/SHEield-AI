@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+/*
+ * SHEild AI Design Tokens
+ * Mapped directly from the approved visual identity and color palette.
+ */
+@theme {
+  /* Main backgrounds */
+  --color-burgundy: #24151E;
+  --color-wine: #301C28;
+  --color-plum: #1A1219;
+
+  /* Accent colors */
+  --color-rose: #AD6685;
+  --color-muted-pink: #C0809A;
+  --color-teal: #277D78;
+  --color-champagne: #C6A96B;
+
+  /* Secondary and text colors */
+  --color-mauve: #72505F;
+  --color-grey-pink: #A58A98;
+  --color-warm-white: #E9DCE2;
+
+  /* Typography */
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-burgundy);
+    color: var(--color-warm-white);
+    overflow-x: hidden;
+  }
+
+  /* Custom subtle dark scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-plum);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-mauve);
+    border-radius: 4px;
+  }
+}
+
