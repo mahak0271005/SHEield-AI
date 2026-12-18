@@ -19,7 +19,7 @@ export default function FeaturePlaceholder({ title, description }) {
 
       {user && (
         <p className="mt-4 text-xs text-champagne">
-          Signed in as {user.fullName || user.email}
+          Signed in as {user.name || user.email}
         </p>
       )}
 

@@ -1,11 +1,10 @@
-import api, { extractApiErrorMessage } from '../../../services/api';
+import api, { extractApiErrorMessage, unwrapApiData } from '../../../services/api';
 import { mockContactsAdapter } from '../../../services/mock/mockContactsAdapter';
 
 const useMockAuth = import.meta.env.VITE_USE_MOCK_AUTH === 'true';
 
 /**
- * Trusted Contacts service layer.
- * Keeps HTTP calls separate from UI components for clean Spring Boot integration.
+ * Trusted Contacts service layer aligned with emergency_contacts DTOs (name, phone, email).
  */
 export const contactService = {
   async listContacts(userKey) {
@@ -15,7 +14,7 @@ export const contactService = {
 
     try {
       const response = await api.get('/contacts');
-      return response.data;
+      return unwrapApiData(response) || [];
     } catch (error) {
       throw new Error(extractApiErrorMessage(error, 'Unable to load trusted contacts.'));
     }
@@ -29,12 +28,10 @@ export const contactService = {
     try {
       const response = await api.post('/contacts', {
         name: payload.name.trim(),
-        relationship: payload.relationship,
-        phoneNumber: payload.phoneNumber.trim(),
+        phone: payload.phone.trim(),
         email: payload.email?.trim() || null,
-        isPrimary: Boolean(payload.isPrimary),
       });
-      return response.data;
+      return unwrapApiData(response);
     } catch (error) {
       throw new Error(extractApiErrorMessage(error, 'Unable to add trusted contact.'));
     }
@@ -47,10 +44,9 @@ export const contactService = {
 
     try {
       const response = await api.delete(`/contacts/${contactId}`);
-      return response.data;
+      return unwrapApiData(response);
     } catch (error) {
       throw new Error(extractApiErrorMessage(error, 'Unable to remove trusted contact.'));
     }
   },
 };
-

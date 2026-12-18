@@ -18,9 +18,9 @@ export default function RegisterPage() {
   const { register } = useAuth();
 
   const [values, setValues] = useState({
-    fullName: '',
+    name: '',
     email: '',
-    phoneNumber: '',
+    phone: '',
     password: '',
     confirmPassword: '',
     acceptedTerms: false,
@@ -94,14 +94,14 @@ export default function RegisterPage() {
 
         <InputField
           id="register-full-name"
-          name="fullName"
+          name="name"
           label="Full name"
           type="text"
-          value={values.fullName}
+          value={values.name}
           onChange={handleChange}
           placeholder="Ananya Sharma"
           autoComplete="name"
-          error={errors.fullName}
+          error={errors.name}
           disabled={isSubmitting}
           required
         />
@@ -122,14 +122,14 @@ export default function RegisterPage() {
 
         <InputField
           id="register-phone"
-          name="phoneNumber"
+          name="phone"
           label="Phone number"
           type="tel"
-          value={values.phoneNumber}
+          value={values.phone}
           onChange={handleChange}
           placeholder="+91 98765 43210"
           autoComplete="tel"
-          error={errors.phoneNumber}
+          error={errors.phone}
           disabled={isSubmitting}
           required
         />

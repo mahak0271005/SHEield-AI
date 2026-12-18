@@ -68,7 +68,7 @@ export default function DashboardLayout() {
 
             {user && (
               <span className="hidden rounded-full border border-mauve/45 bg-wine/60 px-3 py-1 text-xs text-warm-white sm:inline-block">
-                {user.fullName || user.email}
+                {user.name || user.email}
               </span>
             )}
 
@@ -115,7 +115,7 @@ export default function DashboardLayout() {
 
             <div className="mt-3 flex items-center justify-between border-t border-mauve/30 pt-3">
               <span className="truncate text-xs text-grey-pink">
-                {user?.fullName || user?.email}
+                {user?.name || user?.email}
               </span>
               <button
                 type="button"

@@ -1,5 +1,5 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_REGEX = /^\+?[\d\s()-]{8,18}$/;
+const PHONE_REGEX = /^\+?[\d\s()-]{8,20}$/;
 
 /**
  * Validates Login form values and returns a field-keyed error object.
@@ -52,10 +52,10 @@ export function getPasswordRequirements(password) {
 export function validateRegisterForm(values) {
   const errors = {};
 
-  if (!values.fullName.trim()) {
-    errors.fullName = 'Full name is required.';
-  } else if (values.fullName.trim().length < 2) {
-    errors.fullName = 'Please enter your full name.';
+  if (!values.name.trim()) {
+    errors.name = 'Full name is required.';
+  } else if (values.name.trim().length < 2) {
+    errors.name = 'Please enter your full name.';
   }
 
   if (!values.email.trim()) {
@@ -64,10 +64,10 @@ export function validateRegisterForm(values) {
     errors.email = 'Please enter a valid email address.';
   }
 
-  if (!values.phoneNumber.trim()) {
-    errors.phoneNumber = 'Phone number is required.';
-  } else if (!PHONE_REGEX.test(values.phoneNumber.trim())) {
-    errors.phoneNumber = 'Please enter a valid phone number (8–18 digits).';
+  if (!values.phone.trim()) {
+    errors.phone = 'Phone number is required.';
+  } else if (!PHONE_REGEX.test(values.phone.trim())) {
+    errors.phone = 'Please enter a valid phone number (8–20 characters).';
   }
 
   if (!values.password) {

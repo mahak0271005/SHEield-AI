@@ -11,6 +11,7 @@
 | --- | --- | --- |
 | `V1__enable_pgvector.sql` (Stage 0) | Extension: `vector` (`pgvector`) | **Implemented** |
 | `V2__create_users_and_contacts.sql` (Stage 1) | `users`, `emergency_contacts` | **Implemented (Stage 1)** |
+| `V3__add_audit_timestamps.sql` (Stage 1) | `created_at`, `updated_at` on `users` & `emergency_contacts` | **Implemented (Stage 1)** |
 | Future Stage 2 Migrations | `sos_events`, `idempotency_keys`, `audit_logs`, `journeys`, `safety_places`, `location_points`, `outbox` | **Documented only — DO NOT migrate yet** |
 | Future Stage 3 Migrations | `risk_assessments`, plus approved RAG/vector tables | **Documented only — DO NOT migrate yet** |
 
@@ -55,6 +56,8 @@ Stores registered SHEild AI user accounts.
 | `phone` | `VARCHAR(20)` | `NOT NULL` | — | User contact phone |
 | `email` | `VARCHAR(150)` | `NOT NULL`, `UNIQUE` | — | Normalized lowercase login identifier |
 | `password_hash` | `VARCHAR(255)` | `NOT NULL` | — | BCrypt password hash (never exposed in APIs) |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL` | `NOW()` | Account creation timestamp (added in `V3`) |
+| `updated_at` | `TIMESTAMPTZ` | `NOT NULL` | `NOW()` | Last profile update timestamp (added in `V3`) |
 
 - **Indexes:** Automatic unique index on `email`.
 - **Ownership / Auth:** Authenticated user ID is resolved from `SecurityContextHolder`; never accept `user_id` from client payloads.
@@ -72,6 +75,8 @@ Stores trusted contacts nominated by each user (`USER` `1` ── `0..*` `EMERGE
 | `name` | `VARCHAR(100)` | `NOT NULL` | — | Contact name |
 | `phone` | `VARCHAR(20)` | `NOT NULL` | — | SMS / call phone |
 | `email` | `VARCHAR(150)` | Nullable | `NULL` | Email alert address (optional if phone-only) |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL` | `NOW()` | Contact creation timestamp (added in `V3`) |
+| `updated_at` | `TIMESTAMPTZ` | `NOT NULL` | `NOW()` | Last contact update timestamp (added in `V3`) |
 
 - **Indexes:** `CREATE INDEX idx_emergency_contacts_user_id ON emergency_contacts (user_id);`
 - **Ownership:** Every `GET`, `PUT`, and `DELETE` verifies `contact.user_id == authenticatedUserId`.
@@ -164,7 +169,7 @@ Transactional notification queue shared between SOS events and missed journey ch
 | `id` | `BIGINT` | `PRIMARY KEY GENERATED ALWAYS AS IDENTITY` | — | — |
 | `sos_event_id` | `BIGINT` | Nullable, `REFERENCES sos_events(id) ON DELETE CASCADE` | `NULL` | Set for SOS notifications |
 | `journey_id` | `BIGINT` | Nullable, `REFERENCES journeys(id) ON DELETE CASCADE` | `NULL` | Set for missed check-in alerts |
-| `contact_id` | `BIGINT` | `NOT NULL`, `REFERENCES emergency_contacts(id) ON DELETE RESTRICT` | — | Recipient contact (see ERD Review Note #4) |
+| `contact_id` | `BIGINT` | Nullable, `REFERENCES emergency_contacts(id) ON DELETE SET NULL` | `NULL` | Recipient contact (nullable so deleting a contact preserves SOS audit history; recipient details are snapshotted in `payload`) |
 | `channel` | `VARCHAR(10)` | `NOT NULL`, `CHECK (channel IN ('SMS', 'EMAIL'))` | — | Delivery channel |
 | `payload` | `TEXT` | `NOT NULL` | — | Rendered message/link payload |
 | `status` | `VARCHAR(15)` | `NOT NULL`, `CHECK (status IN ('PENDING', 'SENT', 'FAILED'))` | `'PENDING'` | Delivery status |
@@ -244,41 +249,43 @@ Stores deterministic Risk Engine evaluations (`USER` `1` ── `0..*` `RISK_ASS
 
 ---
 
-## 5. ERD Technical Review — Issues & Questions Requiring Approval
+## 5. ERD Technical Review — Approved Decisions
 
-Before modifying the ERD or starting Stage 2+ migrations, please review these observations from inspecting your ER diagram:
-
-1. **Reserved SQL Keyword `USER`:** Renamed to `users` in PostgreSQL (and plural snake_case for all 10 tables).
-2. **Missing `UNIQUE` Constraint on `users.email`:** Visually missing `UK` on `USER.email` in the ERD. Added `UNIQUE` in `V2` so registration conflict detection and login lookups work safely.
-3. **Audit Timestamps on `users` & `emergency_contacts`:** The ERD omits `created_at`/`updated_at` on `USER` and `EMERGENCY_CONTACT`. Stage 1 `V2` keeps strictly the 5 ERD columns on each table; let me know if you approve adding `created_at` / `updated_at`.
-4. **`emergency_contacts` Deletion vs. `outbox` History (Stage 2 Impact):** If a user deletes an emergency contact that already has historical `OUTBOX` delivery rows, `ON DELETE CASCADE` on `outbox.contact_id` would erase delivery logs, whereas `ON DELETE RESTRICT` blocks deleting the contact. Recommended fix for Stage 2: make `outbox.contact_id` nullable with `ON DELETE SET NULL` (or snapshot contact phone/email into `outbox.payload`) so contacts can always be deleted without losing SOS audit history.
-5. **Frontend Stage 1 Field Alignment:** Earlier frontend prototypes included `relationship`/`isPrimary` on contacts and `city`/`checkInIntervalMinutes`/`alertChannels`/`emergencyNote` on Step 3 Safety Profile, which do not exist in the ERD. Aligning frontend DTOs to the ERD columns (`name`, `phone`, `email`) is recommended unless you want to expand the ERD.
+1. **Reserved SQL Keyword `USER`:** Approved — renamed to `users` in PostgreSQL (and plural snake_case for all 10 tables).
+2. **Missing `UNIQUE` Constraint on `users.email`:** Approved — `UNIQUE` constraint added in `V2` so registration conflict detection and login lookups work safely.
+3. **Audit Timestamps on `users` & `emergency_contacts`:** Approved — `created_at` and `updated_at` (`TIMESTAMPTZ NOT NULL DEFAULT NOW()`) added to both `users` and `emergency_contacts` in `V3__add_audit_timestamps.sql`.
+4. **`emergency_contacts` Deletion vs. `outbox` History (Stage 2 Impact):** Approved — `outbox.contact_id` is nullable with `ON DELETE SET NULL`, and recipient details (`name`, `phone`, `email`) are snapshotted into `outbox.payload` so contacts can always be deleted without losing SOS audit history.
+5. **Frontend Stage 1 Field Alignment:** Approved — frontend Auth, Contacts, Profile, and Dashboard DTOs/forms are aligned to the ERD columns (`name`, `phone`, `email`), removing prototype-only `relationship`/`isPrimary` and `city`/`checkInIntervalMinutes`/`alertChannels`/`emergencyNote` fields.
 6. **Future AI/RAG Vector Table:** `V1__enable_pgvector.sql` enables `pgvector`, while the 10-table core ERD does not yet include the Stage 3 `safety_documents` / `vector_store` table—this will be proposed for approval before Stage 3.
 
 ---
 
 ## 6. Complete Reference PostgreSQL DDL (Documentation Only)
 
-> **Important:** Only `V1__enable_pgvector.sql` and `V2__create_users_and_contacts.sql` (`users`, `emergency_contacts`) exist as Flyway migrations today. The remaining 8 tables below are documented as the approved blueprint for future stages and are **not implemented yet**.
+> **Important:** Only `V1__enable_pgvector.sql`, `V2__create_users_and_contacts.sql`, and `V3__add_audit_timestamps.sql` (`users`, `emergency_contacts`) exist as Flyway migrations today. The remaining 8 tables below are documented as the approved blueprint for future stages and are **not implemented yet**.
 
 ```sql
 -- ============================================================================
--- STAGE 1 (Implemented in V2__create_users_and_contacts.sql)
+-- STAGE 1 (Implemented in V2__create_users_and_contacts.sql & V3__add_audit_timestamps.sql)
 -- ============================================================================
 CREATE TABLE users (
     id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name          VARCHAR(100) NOT NULL,
     phone         VARCHAR(20)  NOT NULL,
     email         VARCHAR(150) NOT NULL UNIQUE,
-    password_hash VARCHAR(255) NOT NULL
+    password_hash VARCHAR(255) NOT NULL,
+    created_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE emergency_contacts (
-    id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    user_id BIGINT       NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    name    VARCHAR(100) NOT NULL,
-    phone   VARCHAR(20)  NOT NULL,
-    email   VARCHAR(150)
+    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id    BIGINT       NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    name       VARCHAR(100) NOT NULL,
+    phone      VARCHAR(20)  NOT NULL,
+    email      VARCHAR(150),
+    created_at TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 CREATE INDEX idx_emergency_contacts_user_id ON emergency_contacts (user_id);
 
@@ -352,7 +359,7 @@ CREATE TABLE outbox (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     sos_event_id    BIGINT      REFERENCES sos_events (id) ON DELETE CASCADE,
     journey_id      BIGINT      REFERENCES journeys (id) ON DELETE CASCADE,
-    contact_id      BIGINT      NOT NULL REFERENCES emergency_contacts (id) ON DELETE RESTRICT,
+    contact_id      BIGINT      REFERENCES emergency_contacts (id) ON DELETE SET NULL,
     channel         VARCHAR(10) NOT NULL CHECK (channel IN ('SMS', 'EMAIL')),
     payload         TEXT        NOT NULL,
     status          VARCHAR(15) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'SENT', 'FAILED')),

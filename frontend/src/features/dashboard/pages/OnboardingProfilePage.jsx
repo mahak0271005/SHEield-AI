@@ -9,11 +9,11 @@ import SafetyProfileForm from '../components/SafetyProfileForm';
 import { profileService } from '../services/profileService';
 
 /**
- * Step 3 of 3 in onboarding: Set up safety profile and open the User Dashboard.
+ * Step 3 of 3 in onboarding: Confirm account profile details (name, phone) and open the User Dashboard.
  */
 export default function OnboardingProfilePage() {
   const navigate = useNavigate();
-  const { user, completeOnboarding } = useAuth();
+  const { user, completeOnboarding, updateUser } = useAuth();
   const userKey = user?.email || user?.id;
 
   const [initialProfile, setInitialProfile] = useState(null);
@@ -24,7 +24,7 @@ export default function OnboardingProfilePage() {
 
     async function loadOnboardingContext() {
       const [profile, contacts] = await Promise.all([
-        profileService.getProfile(userKey),
+        profileService.getProfile(userKey, user),
         contactService.listContacts(userKey),
       ]);
 
@@ -38,10 +38,11 @@ export default function OnboardingProfilePage() {
     return () => {
       isMounted = false;
     };
-  }, [userKey]);
+  }, [userKey, user]);
 
   async function handleSaveProfile(values) {
-    await profileService.saveProfile(userKey, values);
+    const saved = await profileService.saveProfile(userKey, values, user);
+    updateUser(saved);
     completeOnboarding();
     navigate(ROUTES.DASHBOARD, { replace: true });
   }
@@ -50,10 +51,10 @@ export default function OnboardingProfilePage() {
     <AuthLayout>
       <div>
         <h2 className="font-serif text-3xl font-semibold tracking-tight text-warm-white">
-          Set up your safety profile
+          Confirm your profile
         </h2>
         <p className="mt-1.5 text-xs font-medium text-champagne">
-          Step 3 of 3 — Review preferences and open your dashboard.
+          Step 3 of 3 — Review your account details and open your dashboard.
         </p>
       </div>
 
@@ -61,7 +62,7 @@ export default function OnboardingProfilePage() {
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-mauve/40 bg-wine/55 px-3.5 py-2.5 text-xs">
         <span className="inline-flex items-center gap-1.5 text-warm-white">
           <CheckCircle2 className="h-3.5 w-3.5 text-teal" aria-hidden="true" />
-          {user?.fullName || user?.email}
+          {user?.name || user?.email}
         </span>
         <span className="text-champagne">
           {contactCount} trusted {contactCount === 1 ? 'contact' : 'contacts'}
@@ -89,4 +90,3 @@ export default function OnboardingProfilePage() {
     </AuthLayout>
   );
 }
-
