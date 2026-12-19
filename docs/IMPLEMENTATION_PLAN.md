@@ -10,7 +10,7 @@
 - **Prompt Units:**
   - **P01:** Project documentation (`PRD.md`, `DESIGN.md`, `ARCHITECTURE.md`, `DATABASE.md`, `API.md`, `AGENTS.md`, `IMPLEMENTATION_PLAN.md`).
   - **P02:** Complete frontend & backend directory structure, `pom.xml` (Java 21 + Spring Boot 4.2.0 + Spring AI 2.1.0 BOM), `.env.example`, Dockerfiles.
-  - **P03:** Flyway infrastructure + `V1__enable_pgvector.sql` + `V2__create_users_and_contacts.sql` + Hibernate `ddl-auto=validate`.
+  - **P03:** Flyway infrastructure + `V1__enable_pgvector.sql` + `V2__create_users_and_contacts.sql` + `V3__add_audit_timestamps.sql` + Hibernate `ddl-auto=validate`.
 - **Completion Criteria:** Clean directory tree, valid Maven build, Flyway SQL files ready, zero unapproved feature implementations.
 
 ---
@@ -24,7 +24,7 @@
   - **P05:** User profile endpoints (`GET/PUT /api/users/me`, `PUT /api/users/me/password`, `DELETE /api/users/me`) + Spring Security `UserDetails` wiring.
   - **P06:** `contact` entity, repository, service, and controller (`/api/contacts/**` with strict ownership verification).
   - **P07:** Connect React Login, Register, Contacts, and Profile UI to live Spring Boot API (`VITE_USE_MOCK_AUTH=false`), align DTO field names, and test via Postman + browser.
-- **Database Changes:** None beyond `V2` (already migrated in Stage 0).
+- **Database Changes:** `V2` and `V3` (already migrated in Stage 0/1 bootstrap).
 - **Tests:** JUnit/Spring Security MockMvc tests for auth cookies, CSRF, duplicate email `409`, rate limit `429`, and cross-user `404`/`403` isolation.
 
 ---
@@ -34,7 +34,7 @@
 - **Goal:** Implement resilient one-tap SOS with idempotency, transactional outbox, async delivery worker, and live STOMP WebSocket status updates.
 - **Prerequisites:** Stage 1 complete; SMS/Email provider choice or interface stubs confirmed.
 - **Prompt Units:**
-  - **P08:** Flyway `V3` (`sos_events`, `idempotency_keys`, `audit_logs`, `outbox`, `location_points`—SOS + shared columns).
+  - **P08:** Flyway `V4` (`sos_events`, `idempotency_keys`, `audit_logs`, `outbox`, `location_points`—SOS + shared columns).
   - **P09:** `emergency` module (`POST /api/emergency/sos` with `Idempotency-Key`, active SOS uniqueness, `OUTBOX` + `AUDIT_LOG` single transaction, resolve & history).
   - **P10:** `notification` module (`OutboxWorker` scheduled/async processor, pluggable `SmsNotificationSender` / `EmailNotificationSender` interfaces, retry backoff, STOMP broadcast).
   - **P11:** Frontend SOS button, brief cancel safeguard, 10–15s GPS updates, and WebSocket reconnect/REST reload handling.
@@ -47,7 +47,7 @@
 - **Goal:** Implement Leaflet + OSM map views, OSRM routing (modular ORS option), Overpass safety places, Safe Journey check-in state machine, and live `share_token` tracking.
 - **Prerequisites:** Stage 2A complete (`outbox` and `location_points` tables exist).
 - **Prompt Units:**
-  - **P12:** Flyway `V4` (`journeys`, `safety_places` + `location_points`/`outbox` journey constraints).
+  - **P12:** Flyway `V5` (`journeys`, `safety_places` + `location_points`/`outbox` journey constraints).
   - **P13:** `route` & `location` modules (`RoutingProvider` + OSRM client, optional ORS adapter, Nominatim geocoding, Overpass `SAFETY_PLACE` sync, Caffeine caching for places/routes).
   - **P14:** Safe Journey lifecycle (`PLANNED` → `ACTIVE` → `CHECKIN_DUE` → `GRACE_PERIOD` → `CONTACTS_NOTIFIED` / `COMPLETED` / `CANCELLED`), scheduled deadline escalation worker, `share_token` public endpoint, and location retention cleanup job.
   - **P15:** Frontend Leaflet Safe Journey UI, route safety cards (`Ultra Safe` / `Moderate` / `Higher Risk`), check-in timer, and `"Tracking paused"` browser-visibility warning.
@@ -59,7 +59,7 @@
 - **Goal:** Implement rule-based Risk Engine, Gemini + `pgvector` RAG assistant, and live Dashboard aggregation.
 - **Prerequisites:** Stage 2B complete.
 - **Prompt Units:**
-  - **P16:** Flyway `V5` (`risk_assessments`, plus approved RAG document/vector table).
+  - **P16:** Flyway `V6` (`risk_assessments`, plus approved RAG document/vector table).
   - **P17:** `risk` module (`RiskEngine` reading journey, check-in/grace, GPS freshness, active SOS `CRITICAL` override, and spatial nearby police signals).
   - **P18:** `ai` module (Spring AI 2.1.0 Gemini chat + separate Gemini embedding model + `pgvector` retrieval, rate-limited `/api/ai/chat`, source citations, risk explanation without altering risk level).
   - **P19:** `dashboard` module (`GET /api/dashboard/summary` + full live React Dashboard integration for map, status, contacts, risk, and paginated history).

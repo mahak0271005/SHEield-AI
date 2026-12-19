@@ -1,4 +1,4 @@
-import api, { extractApiErrorMessage } from '../../../services/api';
+import api, { extractApiErrorMessage, unwrapApiData } from '../../../services/api';
 import { mockAuthAdapter } from '../../../services/mock/mockAuthAdapter';
 
 const useMockAuth = import.meta.env.VITE_USE_MOCK_AUTH === 'true';
@@ -16,11 +16,10 @@ export const authService = {
 
     try {
       const response = await api.post('/auth/login', {
-        email: credentials.email.trim(),
+        email: credentials.email.trim().toLowerCase(),
         password: credentials.password,
-        rememberMe: Boolean(credentials.rememberMe),
       });
-      return response.data;
+      return unwrapApiData(response);
     } catch (error) {
       throw new Error(extractApiErrorMessage(error, 'Unable to sign in.'));
     }
@@ -33,13 +32,12 @@ export const authService = {
 
     try {
       const response = await api.post('/auth/register', {
-        fullName: payload.fullName.trim(),
-        email: payload.email.trim(),
-        phoneNumber: payload.phoneNumber.trim(),
+        name: payload.name.trim(),
+        email: payload.email.trim().toLowerCase(),
+        phone: payload.phone.trim(),
         password: payload.password,
-        acceptedTerms: Boolean(payload.acceptedTerms),
       });
-      return response.data;
+      return unwrapApiData(response);
     } catch (error) {
       throw new Error(extractApiErrorMessage(error, 'Unable to create account.'));
     }
@@ -52,7 +50,7 @@ export const authService = {
 
     try {
       const response = await api.post('/auth/logout');
-      return response.data;
+      return unwrapApiData(response);
     } catch (error) {
       throw new Error(extractApiErrorMessage(error, 'Unable to sign out cleanly.'));
     }
@@ -65,7 +63,7 @@ export const authService = {
 
     try {
       const response = await api.get('/users/me');
-      return response.data;
+      return unwrapApiData(response);
     } catch {
       // Unauthenticated session returns null instead of crashing app startup.
       return null;

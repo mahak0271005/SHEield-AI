@@ -10,21 +10,39 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
 /**
- * Foundational Spring Security configuration (Stage 0).
- * Configures stateless sessions, CORS, CSRF cookies, and BCrypt hashing.
- * Custom JWT authentication filters will be added in Stage 1 after approval.
+ * Stateless Spring Security configuration using HttpOnly JWT cookies, CSRF protection,
+ * BCrypt password hashing, and authentication endpoint rate limiting.
  */
 @Configuration
 @EnableWebSecurity
-@EnableConfigurationProperties(JwtProperties.class)
+@EnableConfigurationProperties({JwtProperties.class, AuthProperties.class})
 public class SecurityConfig {
+
+    private final JwtService jwtService;
+    private final RateLimitService rateLimitService;
+    private final RestAuthenticationEntryPoint restAuthenticationEntryPoint;
+
+    public SecurityConfig(
+            JwtService jwtService,
+            RateLimitService rateLimitService,
+            RestAuthenticationEntryPoint restAuthenticationEntryPoint
+    ) {
+        this.jwtService = jwtService;
+        this.rateLimitService = rateLimitService;
+        this.restAuthenticationEntryPoint = restAuthenticationEntryPoint;
+    }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        RateLimitFilter rateLimitFilter = new RateLimitFilter(rateLimitService);
+        JwtAuthenticationFilter jwtAuthenticationFilter = new JwtAuthenticationFilter(jwtService);
+
         http
                 .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf
@@ -34,10 +52,15 @@ public class SecurityConfig {
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
+                .exceptionHandling(exceptions ->
+                        exceptions.authenticationEntryPoint(restAuthenticationEntryPoint)
+                )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**", "/actuator/health", "/ws/**").permitAll()
                         .anyRequest().authenticated()
-                );
+                )
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(rateLimitFilter, CsrfFilter.class);
 
         return http.build();
     }

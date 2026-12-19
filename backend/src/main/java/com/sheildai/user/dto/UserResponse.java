@@ -1,0 +1,10 @@
+package com.sheildai.user.dto;
+
+public record UserResponse(
+        Long id,
+        String name,
+        String phone,
+        String email,
+        boolean emailVerified
+) {
+}

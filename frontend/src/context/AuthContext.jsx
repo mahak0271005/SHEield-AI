@@ -61,6 +61,12 @@ export function AuthProvider({ children }) {
     setNeedsOnboarding(false);
   }
 
+  function updateUser(updatedUser) {
+    if (updatedUser) {
+      setUser((prev) => ({ ...(prev || {}), ...updatedUser }));
+    }
+  }
+
   async function logout() {
     await authService.logout();
     setUser(null);
@@ -75,6 +81,7 @@ export function AuthProvider({ children }) {
     login,
     register,
     completeOnboarding,
+    updateUser,
     logout,
   };
 

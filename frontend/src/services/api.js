@@ -18,6 +18,17 @@ const api = axios.create({
 });
 
 /**
+ * Unwraps the Spring Boot ApiResponse<T> envelope while staying compatible with raw payloads.
+ */
+export function unwrapApiData(response) {
+  const body = response?.data;
+  if (body && typeof body === 'object' && 'success' in body && 'data' in body) {
+    return body.data;
+  }
+  return body;
+}
+
+/**
  * Normalizes backend or network errors into a consistent message for UI services.
  */
 export function extractApiErrorMessage(error, fallbackMessage = 'Something went wrong. Please try again.') {

@@ -1,21 +1,16 @@
 /**
- * In-memory mock adapter for safety profile & dashboard summary (UI development only).
+ * In-memory mock adapter for user profile management (UI development only).
+ * Aligned with the Stage 1 users table (id, name, phone, email).
  */
 
 const delay = (ms = 350) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const profilesByUser = {
   'demo@sheild.ai': {
-    city: 'Bengaluru, Indiranagar',
-    checkInIntervalMinutes: 30,
-    alertChannels: {
-      inApp: true,
-      sms: true,
-      email: true,
-    },
-    emergencyNote: 'Carry inhaler in handbag side pocket.',
-    onboardingCompleted: true,
-    updatedAt: '2026-12-05T09:30:00.000Z',
+    id: 'demo-user-1',
+    name: 'Ananya Sharma',
+    phone: '+91 98765 43210',
+    email: 'demo@sheild.ai',
   },
 };
 
@@ -24,42 +19,34 @@ function getKey(userKey) {
 }
 
 export const mockProfileAdapter = {
-  async getProfile(userKey) {
+  async getProfile(userKey, fallbackUser = null) {
     await delay(200);
     const key = getKey(userKey);
-    return (
-      profilesByUser[key] || {
-        city: '',
-        checkInIntervalMinutes: 30,
-        alertChannels: {
-          inApp: true,
-          sms: true,
-          email: false,
-        },
-        emergencyNote: '',
-        onboardingCompleted: false,
-        updatedAt: null,
-      }
-    );
+    if (profilesByUser[key]) {
+      return profilesByUser[key];
+    }
+
+    return {
+      id: fallbackUser?.id || null,
+      name: fallbackUser?.name || '',
+      phone: fallbackUser?.phone || '',
+      email: fallbackUser?.email || '',
+    };
   },
 
-  async saveProfile(userKey, payload) {
+  async saveProfile(userKey, payload, fallbackUser = null) {
     await delay(400);
     const key = getKey(userKey);
+    const existing = profilesByUser[key] || {};
+
     const saved = {
-      city: payload.city.trim(),
-      checkInIntervalMinutes: Number(payload.checkInIntervalMinutes) || 30,
-      alertChannels: {
-        inApp: Boolean(payload.alertChannels?.inApp),
-        sms: Boolean(payload.alertChannels?.sms),
-        email: Boolean(payload.alertChannels?.email),
-      },
-      emergencyNote: payload.emergencyNote?.trim() || '',
-      onboardingCompleted: true,
-      updatedAt: new Date().toISOString(),
+      id: existing.id || fallbackUser?.id || null,
+      name: payload.name.trim(),
+      phone: payload.phone.trim(),
+      email: existing.email || fallbackUser?.email || '',
     };
+
     profilesByUser[key] = saved;
     return saved;
   },
 };
-

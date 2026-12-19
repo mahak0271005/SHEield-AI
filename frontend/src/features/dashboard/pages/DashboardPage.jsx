@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Bot,
-  Clock,
   Lock,
-  MapPin,
   Navigation,
+  Phone,
   ShieldCheck,
   Users,
 } from 'lucide-react';
@@ -19,13 +18,13 @@ import { contactService } from '../../contacts/services/contactService';
 import { profileService } from '../services/profileService';
 
 /**
- * Step 3 of the SHEild AI workflow: User Dashboard (Map, status, history).
+ * Step 3 of the SHEild AI workflow: User Dashboard (Map, status, contacts, profile).
  * Presents current readiness without requesting live browser GPS automatically.
  */
 export default function DashboardPage() {
   const { user } = useAuth();
   const userKey = user?.email || user?.id;
-  const firstName = user?.fullName?.split(' ')[0] || 'there';
+  const firstName = user?.name?.split(' ')[0] || 'there';
 
   const [contacts, setContacts] = useState([]);
   const [profile, setProfile] = useState(null);
@@ -39,7 +38,7 @@ export default function DashboardPage() {
       try {
         const [contactList, userProfile] = await Promise.all([
           contactService.listContacts(userKey),
-          profileService.getProfile(userKey),
+          profileService.getProfile(userKey, user),
         ]);
 
         if (isMounted) {
@@ -61,13 +60,7 @@ export default function DashboardPage() {
     return () => {
       isMounted = false;
     };
-  }, [userKey]);
-
-  const activeChannels = profile?.alertChannels
-    ? Object.entries(profile.alertChannels)
-        .filter(([, enabled]) => Boolean(enabled))
-        .map(([key]) => (key === 'inApp' ? 'In-app' : key.toUpperCase()))
-    : [];
+  }, [userKey, user]);
 
   const recentActivity = [
     {
@@ -81,18 +74,18 @@ export default function DashboardPage() {
           {
             id: 'activity-contacts',
             title: `${contacts.length} trusted ${contacts.length === 1 ? 'contact' : 'contacts'} connected`,
-            detail: `Primary contact: ${contacts.find((c) => c.isPrimary)?.name || contacts[0].name}`,
+            detail: `First contact: ${contacts[0].name} (${contacts[0].phone})`,
             time: 'Ready for alerts',
           },
         ]
       : []),
-    ...(profile?.onboardingCompleted
+    ...(profile?.name
       ? [
           {
             id: 'activity-profile',
-            title: 'Safety profile configured',
-            detail: `${profile.city || 'Area set'} • ${profile.checkInIntervalMinutes}-minute check-in default`,
-            time: 'Completed',
+            title: 'Account profile verified',
+            detail: `${profile.name} • ${profile.phone || profile.email}`,
+            time: 'Active',
           },
         ]
       : []),
@@ -139,11 +132,11 @@ export default function DashboardPage() {
 
       {error && <AlertBanner type="error" message={error} />}
 
-      {/* Onboarding reminder banner if user skipped Step 2 or Step 3 */}
-      {!isLoading && (contacts.length === 0 || !profile?.onboardingCompleted) && (
+      {/* Onboarding reminder banner if user has no trusted contacts yet */}
+      {!isLoading && contacts.length === 0 && (
         <AlertBanner
           type="info"
-          message="Finish your safety setup by adding a trusted contact and saving your safety profile preferences."
+          message="Finish your safety setup by adding at least one trusted emergency contact."
         />
       )}
 
@@ -224,10 +217,10 @@ export default function DashboardPage() {
               </p>
             </div>
             <Link
-              to={ROUTES.PROFILE}
+              to={ROUTES.JOURNEY}
               className="text-xs font-medium text-champagne hover:underline"
             >
-              Edit area
+              Safe Journey
             </Link>
           </div>
 
@@ -242,12 +235,12 @@ export default function DashboardPage() {
 
             <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-champagne/50 bg-plum/85 px-3 py-1 text-xs font-medium text-champagne backdrop-blur-sm">
-                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                {profile?.city || 'Primary area not set'}
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                GPS Standby
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-grey-pink/40 bg-plum/85 px-3 py-1 text-xs text-warm-white backdrop-blur-sm">
-                <Clock className="h-3.5 w-3.5 text-teal" aria-hidden="true" />
-                Check-in: Every {profile?.checkInIntervalMinutes || 30} min
+                <Users className="h-3.5 w-3.5 text-teal" aria-hidden="true" />
+                {contacts.length} trusted {contacts.length === 1 ? 'contact' : 'contacts'}
               </span>
             </div>
 
@@ -255,10 +248,7 @@ export default function DashboardPage() {
               <div>
                 <p className="text-xs font-medium text-champagne">Private by design</p>
                 <p className="mt-0.5 text-xs text-grey-pink">
-                  Alert channels:{' '}
-                  <span className="text-warm-white">
-                    {activeChannels.length > 0 ? activeChannels.join(', ') : 'Not configured'}
-                  </span>
+                  Routes, live check-ins, and safety places will appear here once Stage 2 starts.
                 </p>
               </div>
 
@@ -299,7 +289,7 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 font-medium text-warm-white">
                 <ShieldCheck className="h-4 w-4 text-teal" aria-hidden="true" />
-                Safety Profile
+                Account Profile
               </span>
               <Link
                 to={ROUTES.PROFILE}
@@ -308,12 +298,14 @@ export default function DashboardPage() {
                 Edit
               </Link>
             </div>
-            <p className="mt-2 text-grey-pink">
-              Emergency note:{' '}
-              <span className="text-warm-white">
-                {profile?.emergencyNote || 'None added yet.'}
-              </span>
-            </p>
+            <div className="mt-2 space-y-1 text-grey-pink">
+              <p className="text-warm-white font-medium">{profile?.name || user?.name}</p>
+              <p className="inline-flex items-center gap-1.5">
+                <Phone className="h-3 w-3 text-champagne/80" aria-hidden="true" />
+                <span>{profile?.phone || user?.phone || 'Not set'}</span>
+              </p>
+              <p className="truncate">{profile?.email || user?.email}</p>
+            </div>
           </div>
         </section>
       </div>
@@ -355,4 +347,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-

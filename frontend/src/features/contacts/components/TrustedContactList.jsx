@@ -1,7 +1,7 @@
-import { Phone, Star, Trash2 } from 'lucide-react';
+import { Mail, Phone, Trash2 } from 'lucide-react';
 
 /**
- * Displays saved trusted contacts with primary badge and optional remove action.
+ * Displays saved trusted contacts (name, phone, optional email) with optional remove action.
  */
 export default function TrustedContactList({ contacts, onRemove, compact = false }) {
   if (!contacts || contacts.length === 0) {
@@ -20,28 +20,20 @@ export default function TrustedContactList({ contacts, onRemove, compact = false
           className="flex items-center justify-between gap-3 rounded-xl border border-mauve/40 bg-wine/65 px-3.5 py-2.5"
         >
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="truncate text-sm font-medium text-warm-white">
-                {contact.name}
-              </p>
-              <span className="rounded-full border border-mauve/50 bg-plum/70 px-2 py-0.5 text-[10px] text-grey-pink">
-                {contact.relationship}
-              </span>
-              {contact.isPrimary && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-champagne/45 bg-champagne/10 px-2 py-0.5 text-[10px] font-medium text-champagne">
-                  <Star className="h-2.5 w-2.5" aria-hidden="true" />
-                  Primary
-                </span>
-              )}
-            </div>
+            <p className="truncate text-sm font-medium text-warm-white">
+              {contact.name}
+            </p>
 
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-grey-pink">
               <span className="inline-flex items-center gap-1">
                 <Phone className="h-3 w-3 text-champagne/80" aria-hidden="true" />
-                {contact.phoneNumber}
+                {contact.phone}
               </span>
               {!compact && contact.email && (
-                <span className="truncate">{contact.email}</span>
+                <span className="inline-flex items-center gap-1 truncate">
+                  <Mail className="h-3 w-3 text-champagne/80" aria-hidden="true" />
+                  {contact.email}
+                </span>
               )}
             </div>
           </div>
@@ -61,4 +53,3 @@ export default function TrustedContactList({ contacts, onRemove, compact = false
     </ul>
   );
 }
-

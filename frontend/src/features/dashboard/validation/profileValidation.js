@@ -1,34 +1,24 @@
-export const CHECK_IN_OPTIONS = [
-  { value: 15, label: 'Every 15 minutes' },
-  { value: 30, label: 'Every 30 minutes' },
-  { value: 60, label: 'Every 60 minutes' },
-];
+const PHONE_REGEX = /^\+?[\d\s()-]{8,20}$/;
 
 /**
- * Validates safety profile setup fields (Step 3 of onboarding and Profile settings).
+ * Validates user profile fields aligned with the Stage 1 users schema (name, phone).
  */
 export function validateSafetyProfile(values) {
   const errors = {};
 
-  if (!values.city.trim()) {
-    errors.city = 'Please enter your primary city or area.';
-  } else if (values.city.trim().length < 2) {
-    errors.city = 'City or area must be at least 2 characters.';
+  if (!values.name?.trim()) {
+    errors.name = 'Full name is required.';
+  } else if (values.name.trim().length < 2) {
+    errors.name = 'Full name must be at least 2 characters.';
+  } else if (values.name.trim().length > 100) {
+    errors.name = 'Full name must be 100 characters or fewer.';
   }
 
-  const hasChannel =
-    values.alertChannels?.inApp ||
-    values.alertChannels?.sms ||
-    values.alertChannels?.email;
-
-  if (!hasChannel) {
-    errors.alertChannels = 'Select at least one emergency alert channel.';
-  }
-
-  if (values.emergencyNote && values.emergencyNote.length > 250) {
-    errors.emergencyNote = 'Emergency note must be 250 characters or fewer.';
+  if (!values.phone?.trim()) {
+    errors.phone = 'Phone number is required.';
+  } else if (!PHONE_REGEX.test(values.phone.trim())) {
+    errors.phone = 'Please enter a valid phone number (8–20 characters).';
   }
 
   return errors;
 }
-

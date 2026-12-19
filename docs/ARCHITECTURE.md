@@ -97,10 +97,10 @@ com.sheildai/
 - **Stateless Cookie Auth:** `HttpOnly`, `SameSite` JWT cookie + `CookieCsrfTokenRepository` (`XSRF-TOKEN` / `X-XSRF-TOKEN`). No tokens in `localStorage`.
 - **Server-Side Ownership:** Always extract the acting user ID from `SecurityContextHolder`; never trust client-supplied `userId`.
 - **Profiles:**
-  - `src/main/resources/application.yml` — Shared defaults (`ddl-auto: validate`, Flyway enabled, gzip compression).
-  - `src/main/resources/application-local.yml` — Local development overrides.
-  - `src/test/resources/application-test.yml` — Isolated test profile settings.
-  - `src/main/resources/application-prod.yml` — Strict production environment-variable config (`JWT_COOKIE_SECURE=true`).
+  - `src/main/resources/application.properties` — Shared defaults (`ddl-auto=validate`, Flyway enabled, gzip compression).
+  - `src/main/resources/application-local.properties` — Local development overrides.
+  - `src/test/resources/application-test.properties` — Isolated test profile settings.
+  - `src/main/resources/application-prod.properties` — Strict production environment-variable config (`JWT_COOKIE_SECURE=true`).
   - `.env.example` — Template for DB, JWT, Gemini, OSRM/ORS/Nominatim/Overpass, and future SMS/Email keys.
 
 ---

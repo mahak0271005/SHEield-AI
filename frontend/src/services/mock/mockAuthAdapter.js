@@ -13,9 +13,9 @@ const delay = (ms = 500) => new Promise((resolve) => setTimeout(resolve, ms));
 const mockUsers = [
   {
     id: 'demo-user-1',
-    fullName: 'Ananya Sharma',
+    name: 'Ananya Sharma',
     email: 'demo@sheild.ai',
-    phoneNumber: '+91 98765 43210',
+    phone: '+91 98765 43210',
     password: 'Password@123',
   },
 ];
@@ -48,7 +48,7 @@ export const mockAuthAdapter = {
     };
   },
 
-  async register({ fullName, email, phoneNumber, password }) {
+  async register({ name, email, phone, password }) {
     await delay(650);
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -76,9 +76,9 @@ export const mockAuthAdapter = {
 
     const newUser = {
       id: `mock-user-${Date.now()}`,
-      fullName: fullName.trim(),
+      name: name.trim(),
       email: normalizedEmail,
-      phoneNumber: phoneNumber.trim(),
+      phone: phone.trim(),
       password,
     };
 
