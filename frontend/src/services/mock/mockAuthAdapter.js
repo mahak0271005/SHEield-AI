@@ -52,11 +52,25 @@ export const mockAuthAdapter = {
     await delay(650);
 
     const normalizedEmail = email.trim().toLowerCase();
-    const alreadyExists = mockUsers.some(
+    const existingIndex = mockUsers.findIndex(
       (user) => user.email.toLowerCase() === normalizedEmail
     );
 
-    if (alreadyExists) {
+    if (existingIndex !== -1) {
+      if (currentMockUser && currentMockUser.email === normalizedEmail) {
+        const updatedUser = {
+          ...mockUsers[existingIndex],
+          fullName: fullName.trim(),
+          phoneNumber: phoneNumber.trim(),
+          password,
+        };
+        mockUsers[existingIndex] = updatedUser;
+        currentMockUser = sanitizeUser(updatedUser);
+        return {
+          user: currentMockUser,
+          message: 'Account details updated (mock mode).',
+        };
+      }
       throw new Error('An account with this email address already exists.');
     }
 

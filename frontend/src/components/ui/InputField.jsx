@@ -16,6 +16,7 @@ export default function InputField({
   rightAction,
   disabled = false,
   required = false,
+  ...props
 }) {
   const errorId = error ? `${id}-error` : undefined;
 
@@ -42,6 +43,7 @@ export default function InputField({
           disabled={disabled}
           aria-invalid={Boolean(error)}
           aria-describedby={errorId}
+          {...props}
           className={`w-full rounded-lg border bg-wine/75 px-3.5 py-2.5 text-sm text-warm-white placeholder:text-grey-pink/65 transition-colors focus:outline-none focus:ring-2 focus:ring-rose/60 disabled:cursor-not-allowed disabled:opacity-60 ${
             rightAction ? 'pr-16' : ''
           } ${

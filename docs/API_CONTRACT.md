@@ -398,6 +398,18 @@ All `/api/contacts*` endpoints require an authenticated user (`401 Unauthorized`
 
 ---
 
+## 6. Pending Backend Integration — Email OTP Verification (Step 2)
+
+> **Status:** Not implemented in the backend yet. [otpService.js](../frontend/src/features/auth/services/otpService.js) is separated from the UI and explicitly reports when OTP endpoints are unavailable rather than faking verification.
+
+| Method | Path | Request Body | Expected Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/otp/send` | `{ "email": "ananya@example.com" }` | Generate and dispatch a 6-digit OTP via Email |
+| `POST` | `/api/auth/otp/verify` | `{ "email": "ananya@example.com", "code": "123456" }` | Validate the 6-digit Email OTP and mark email verified |
+
+
+---
+
 ### 5.5 Delete Emergency Contact
 
 - **Endpoint:** `DELETE /api/contacts/{id}`
@@ -415,3 +427,15 @@ All `/api/contacts*` endpoints require an authenticated user (`401 Unauthorized`
 }
 ```
 - `404 Not Found` (or `403 Forbidden`) — Contact not found or not owned by user.
+
+---
+
+## 6. Pending Backend Integration — Email OTP Verification (Step 2)
+
+> **Status:** Not implemented in the backend yet. [otpService.js](../frontend/src/features/auth/services/otpService.js) is separated from the UI and explicitly reports when OTP endpoints are unavailable rather than faking verification.
+
+| Method | Path | Request Body | Expected Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/otp/send` | `{ "email": "ananya@example.com" }` | Generate and dispatch a 6-digit OTP via Email |
+| `POST` | `/api/auth/otp/verify` | `{ "email": "ananya@example.com", "code": "123456" }` | Validate the 6-digit Email OTP and mark email verified |
+

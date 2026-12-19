@@ -1,5 +1,6 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^\+?[\d\s()-]{8,18}$/;
+const OTP_REGEX = /^\d{6}$/;
 
 /**
  * Validates Login form values and returns a field-keyed error object.
@@ -90,5 +91,31 @@ export function validateRegisterForm(values) {
   }
 
   return errors;
+}
+
+/**
+ * Validates the email address for Step 2 Email OTP verification.
+ */
+export function validateEmailOtpTarget(email) {
+  if (!email || !email.trim()) {
+    return 'No email address is available from Step 1. Please go back and enter your email.';
+  }
+
+  if (!EMAIL_REGEX.test(email.trim())) {
+    return 'Please provide a valid email address in Step 1.';
+  }
+
+  return '';
+}
+
+export function validateOtpCode(otp) {
+  const trimmed = (otp || '').trim();
+  if (!trimmed) {
+    return 'Please enter the 6-digit verification code.';
+  }
+  if (!OTP_REGEX.test(trimmed)) {
+    return 'Verification code must be exactly 6 digits.';
+  }
+  return '';
 }
 

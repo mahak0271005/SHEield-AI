@@ -20,7 +20,11 @@ const INITIAL_VALUES = {
  * Reusable form for adding a trusted emergency contact.
  * Used during Step 2 onboarding and on the Contacts management page.
  */
-export default function TrustedContactForm({ onAddContact, submitLabel = 'Add contact' }) {
+export default function TrustedContactForm({
+  onAddContact,
+  submitLabel = 'Add contact',
+  minimal = false,
+}) {
   const [values, setValues] = useState(INITIAL_VALUES);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
@@ -132,33 +136,37 @@ export default function TrustedContactForm({ onAddContact, submitLabel = 'Add co
         />
       </div>
 
-      <InputField
-        id="contact-email"
-        name="email"
-        label="Email address (optional)"
-        type="email"
-        value={values.email}
-        onChange={handleChange}
-        placeholder="priya@example.com"
-        error={errors.email}
-        disabled={isSubmitting}
-      />
+      {!minimal && (
+        <>
+          <InputField
+            id="contact-email"
+            name="email"
+            label="Email address (optional)"
+            type="email"
+            value={values.email}
+            onChange={handleChange}
+            placeholder="priya@example.com"
+            error={errors.email}
+            disabled={isSubmitting}
+          />
 
-      <label
-        htmlFor="contact-primary"
-        className="flex cursor-pointer items-center gap-2.5 pt-0.5 text-xs text-grey-pink select-none hover:text-warm-white"
-      >
-        <input
-          id="contact-primary"
-          name="isPrimary"
-          type="checkbox"
-          checked={values.isPrimary}
-          onChange={handleChange}
-          disabled={isSubmitting}
-          className="h-4 w-4 rounded border-mauve bg-wine text-rose accent-rose focus:ring-2 focus:ring-rose/60"
-        />
-        <span>Set as primary emergency contact</span>
-      </label>
+          <label
+            htmlFor="contact-primary"
+            className="flex cursor-pointer items-center gap-2.5 pt-0.5 text-xs text-grey-pink select-none hover:text-warm-white"
+          >
+            <input
+              id="contact-primary"
+              name="isPrimary"
+              type="checkbox"
+              checked={values.isPrimary}
+              onChange={handleChange}
+              disabled={isSubmitting}
+              className="h-4 w-4 rounded border-mauve bg-wine text-rose accent-rose focus:ring-2 focus:ring-rose/60"
+            />
+            <span>Set as primary emergency contact</span>
+          </label>
+        </>
+      )}
 
       <Button
         type="submit"

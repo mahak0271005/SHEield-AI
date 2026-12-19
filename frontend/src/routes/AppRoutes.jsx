@@ -3,19 +3,20 @@ import FeaturePlaceholder from '../components/common/FeaturePlaceholder';
 import { ROUTES } from '../constants/routes';
 import { useAuth } from '../context/AuthContext';
 import LoginPage from '../features/auth/pages/LoginPage';
+import OnboardingVerifyPage from '../features/auth/pages/OnboardingVerifyPage';
 import RegisterPage from '../features/auth/pages/RegisterPage';
 import ContactsPage from '../features/contacts/pages/ContactsPage';
 import OnboardingContactPage from '../features/contacts/pages/OnboardingContactPage';
 import DashboardPage from '../features/dashboard/pages/DashboardPage';
-import OnboardingProfilePage from '../features/dashboard/pages/OnboardingProfilePage';
 import ProfilePage from '../features/dashboard/pages/ProfilePage';
 import DashboardLayout from '../layouts/DashboardLayout';
 import ProtectedRoute from './ProtectedRoute';
 
 /**
  * Redirects already-authenticated users away from public auth pages.
+ * Allows returning to Step 1 (/register) while onboarding is still in progress.
  */
-function PublicOnlyRoute({ children }) {
+function PublicOnlyRoute({ children, allowDuringOnboarding = false }) {
   const { isAuthenticated, needsOnboarding, isCheckingAuth } = useAuth();
 
   if (isCheckingAuth) {
@@ -23,9 +24,12 @@ function PublicOnlyRoute({ children }) {
   }
 
   if (isAuthenticated) {
+    if (needsOnboarding && allowDuringOnboarding) {
+      return children;
+    }
     return (
       <Navigate
-        to={needsOnboarding ? ROUTES.ONBOARDING_CONTACT : ROUTES.DASHBOARD}
+        to={needsOnboarding ? ROUTES.ONBOARDING_VERIFY : ROUTES.DASHBOARD}
         replace
       />
     );
@@ -40,7 +44,7 @@ export default function AppRoutes() {
       {/* Default entry routes to Login */}
       <Route path={ROUTES.HOME} element={<Navigate to={ROUTES.LOGIN} replace />} />
 
-      {/* Public authentication routes (Step 1) */}
+      {/* Public authentication routes */}
       <Route
         path={ROUTES.LOGIN}
         element={
@@ -52,7 +56,7 @@ export default function AppRoutes() {
       <Route
         path={ROUTES.REGISTER}
         element={
-          <PublicOnlyRoute>
+          <PublicOnlyRoute allowDuringOnboarding>
             <RegisterPage />
           </PublicOnlyRoute>
         }
@@ -60,9 +64,9 @@ export default function AppRoutes() {
 
       {/* Protected routes */}
       <Route element={<ProtectedRoute />}>
-        {/* Onboarding Step 2 & Step 3 use the AuthLayout visual shell */}
+        {/* Registration Step 2 (OTP verification) & Step 3 (Trusted contacts) */}
+        <Route path={ROUTES.ONBOARDING_VERIFY} element={<OnboardingVerifyPage />} />
         <Route path={ROUTES.ONBOARDING_CONTACT} element={<OnboardingContactPage />} />
-        <Route path={ROUTES.ONBOARDING_PROFILE} element={<OnboardingProfilePage />} />
 
         {/* Main authenticated app shell */}
         <Route element={<DashboardLayout />}>

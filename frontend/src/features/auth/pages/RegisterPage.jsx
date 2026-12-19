@@ -15,12 +15,12 @@ import {
 
 export default function RegisterPage() {
   const navigate = useNavigate();
-  const { register } = useAuth();
+  const { user, needsOnboarding, register } = useAuth();
 
   const [values, setValues] = useState({
-    fullName: '',
-    email: '',
-    phoneNumber: '',
+    fullName: needsOnboarding && user?.fullName ? user.fullName : '',
+    email: needsOnboarding && user?.email ? user.email : '',
+    phoneNumber: needsOnboarding && user?.phoneNumber ? user.phoneNumber : '',
     password: '',
     confirmPassword: '',
     acceptedTerms: false,
@@ -62,7 +62,7 @@ export default function RegisterPage() {
     try {
       const result = await register(values);
       if (result?.authenticated) {
-        navigate(ROUTES.ONBOARDING_CONTACT, { replace: true });
+        navigate(ROUTES.ONBOARDING_VERIFY, { replace: true });
       } else {
         navigate(ROUTES.LOGIN, {
           replace: true,
@@ -85,7 +85,7 @@ export default function RegisterPage() {
           Create your account
         </h2>
         <p className="mt-1.5 text-xs font-medium text-champagne">
-          Step 1 of 3 — Next you will add a trusted contact.
+          Step 1 of 3 — Next you will verify your email address.
         </p>
       </div>
 
